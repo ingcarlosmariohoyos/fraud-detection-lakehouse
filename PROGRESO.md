@@ -7,10 +7,13 @@
 
 ## Estado actual
 
-- **Fase en curso:** Fase 0 — Preparación (sin empezar)
-- **Último paso completado:** `00_setup_catalog.py` terminado y probado en Databricks (catálogo, 6 esquemas, 3 Volumes)
-- **Próximo paso:** commit/push a `dev`, PR `dev` → `main` y cerrar la Fase 0; luego Fase 1 (EDA). Antes de la Fase 1: ver la sección "Data Transformation" del curso
-- **Última actualización:** 2026-10-31
+- **Fase en curso:** Fase 2 — Simulación de llegada + Bronze (sin empezar). Fases 0 y 1 completadas.
+- **Último paso completado:** cierre de la Fase 1 (2026-11-30). `04_eda.py` corre completo en Databricks; hallazgos, features candidatas y columnas prohibidas en `docs/diccionario_de_datos.md`. Dataset completo: 8.213 fraudes; `isFlaggedFraud` atrapa 16 (precisión 100%, recall 0,19%).
+- **Próximo paso:** (1) PR `dev` → `main` y `git pull origin main` en `dev`; (2) evaluación técnica acordada; (3) ver las secciones del curso de la Fase 2; (4) empezar `01_split_by_step.py`.
+- **Pendiente menor:** repetir con el dataset completo las pruebas de los Hallazgos 5 y 6 y la razón de IDs distintos (`nameOrig` ≈ 0,9998 y `nameDest` ≈ 0,4269 en la muestra de 72 h).
+- **Modo de trabajo:** en el EDA, Carlos escribió las consultas y Claude los gráficos y las correcciones finales.
+- **Curso:** "Data Transformation" ya vista.
+- **Última actualización:** 2026-11-30
 
 ---
 
@@ -30,7 +33,7 @@
 |---|---|---|
 | Introduction + Databricks Intelligence Platform (secciones 1–2) | Fase 0 | [x] |
 | Data Governance & Quality, clases de Unity Catalog (sección 7 del curso) | Fase 0 | [ ] pendiente |
-| Data Transformation | Fase 1 | [ ] |
+| Data Transformation | Fase 1 | [x] |
 | Data Ingestion and Loading | Fase 2 | [ ] |
 | Incremental Data Processing | Fase 2 | [ ] |
 | Data Governance & Quality (resto) | Fase 3 | [ ] |
@@ -41,7 +44,7 @@
 
 ## Checklist por fase
 
-### Fase 0 — Preparación
+### Fase 0 — Preparación (COMPLETADA 2026-10-31)
 - [x] Repo en GitHub (ramas `main` y `dev`) conectado como Git folder en Databricks (rama `dev`)
 - [x] `notebooks/00_setup_catalog.py` (catálogo `fraud_lakehouse` + esquemas, idempotente, con verificación)
 - [x] Volumes de `landing` creados (`source_full`, `source_by_hour`, `incoming`)
@@ -53,10 +56,10 @@
 - [x] `dbt/fraud_dbt/dbt_project.yml` mínimo (sin modelos todavía)
 - **DoD:** `SELECT` sobre el CSV desde el Volume funciona; `dbt debug` pasa; caso de negocio escrito.
 
-### Fase 1 — EDA
-- [ ] `notebooks/04_eda.py`
-- [ ] Hallazgos en `docs/diccionario_de_datos.md`
-- [ ] Riesgos de fuga de información identificados
+### Fase 1 — EDA (COMPLETADA 2026-11-30)
+- [x] `notebooks/04_eda.py`
+- [x] Hallazgos en `docs/diccionario_de_datos.md`
+- [x] Riesgos de fuga de información identificados
 - **DoD:** 5–8 hallazgos con gráfico; features candidatas y columnas prohibidas.
 
 ### Fase 2 — Simulación de llegada + Bronze (Auto Loader)
@@ -131,10 +134,18 @@
 
 (Se completa al cerrar cada fase.)
 
-### Fase 0 (en curso)
+### Fase 0 (cerrada)
 - Unity Catalog: jerarquía catálogo → esquema → objeto (tablas, Volumes); nombres de tres niveles.
 - Idempotencia con `IF NOT EXISTS`; widgets para parámetros; notebooks como `.py` (texto plano, mejor para Git).
 - Flujo de Git: escribo en el PC → commit/push a `dev` → Pull en Databricks → PR `dev` → `main` al cerrar un bloque → `git pull origin main` en `dev`.
+
+### Fase 1 (cerrada)
+- Agregaciones en Spark (`groupBy` + `agg`), percentiles aproximados, `CASE WHEN` / `when` para indicadores y joins con condiciones compuestas.
+- En montos asimétricos la mediana y los percentiles informan más que el promedio.
+- Precisión y recall desde la matriz de confusión; sin alertas la precisión no está definida.
+- Fuga de información: IDs que no se repiten, salidas de reglas existentes y saldos posteriores con artefactos del simulador.
+- `from pyspark.sql.functions import max, abs, count` pisa funciones de Python; usar `F.`.
+- Un resultado negativo también es un hallazgo: TRANSFER y CASH_OUT no se enlazan por cuenta y monto.
 
 ---
 
@@ -146,6 +157,8 @@
 | 2026-10-31 | `PROGRESO.md` como memoria entre sesiones; `CLAUDE.md` para reglas fijas | — |
 | 2026-10-31 | Ramas `main` (estable) y `dev` (trabajo); PR de `dev` a `main` con merge normal, no squash | — |
 | 2026-10-31 | El código se escribe solo en el PC; el Git folder de Databricks solo hace Pull y ejecuta | — |
+| 2026-11-30 | Fuera del modelo: `nameOrig`, `nameDest`, `isFlaggedFraud`, `newbalanceOrig`, `newbalanceDest` y `error_balance_origin` | — |
+| 2026-11-30 | La regla 1 de la Fase 4 no puede apoyarse en enlazar TRANSFER con CASH_OUT; hay que redefinirla | — |
 
 ---
 
