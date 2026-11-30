@@ -623,7 +623,7 @@ print(f"Recall: {recall:.1%}")
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC **Hallazgo 7:** En la muestra de 72 horas, la regla original (isFlaggedFraud) no marcó ninguna transacción: TP = 0, FP = 0, FN = 890. La precisión no está definida (no hubo alertas) y el recall es 0%: deja pasar todo el fraude. Con el dataset completo (sección 8) marca solo 16 transacciones, todas TRANSFER y todas fraude: precisión 100% y recall 0,19% (16 de unos 8.200 fraudes). Es la línea base que reglas y modelo deben superar.
+# MAGIC **Hallazgo 7:** En la muestra de 72 horas, la regla original (isFlaggedFraud) no marcó ninguna transacción: TP = 0, FP = 0, FN = 890. La precisión no está definida (no hubo alertas) y el recall es 0%: deja pasar todo el fraude. Con el dataset completo (sección 8) marca solo 16 transacciones, todas TRANSFER y todas fraude: precisión 100% y recall 0,19% (16 de 8.213 fraudes). Es la línea base que reglas y modelo deben superar.
 
 # COMMAND ----------
 

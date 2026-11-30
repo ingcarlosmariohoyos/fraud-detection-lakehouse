@@ -7,19 +7,11 @@
 
 ## Estado actual
 
-- **Fase en curso:** Fase 1 — EDA (en curso). Fase 0 completada.
-- **Último paso completado:** secciones 1 a 6 del EDA hechas (`sample_steps = 72`). Hallazgo 4 (saldos): en fraudes TRANSFER/CASH_OUT la cuenta origen se vacía (~96-98%) y queda en 0 (~99%); en TRANSFER fraude el destino tenía saldo 0 (~99%); en normales los saldos de origen "no cuadran" mucho (~89-95%), probable artefacto del simulador (anotar en sección 8, fuga). Hallazgo 5 (TRANSFER→CASH_OUT): pruebas por capas (solo nombre → nombre+monto → nombre+monto+step) sobre todos los TRANSFER: 12 / 0 / 0 según la nota previa (re-ejecutar la celda `pruebas` para confirmar); el simulador no enlaza esas cuentas; la regla 1 de la Fase 4 no puede apoyarse en ese enlace. Hallazgo 6 (cuentas destino): (a) los comercios `M` solo reciben PAYMENT (345.303) y 0 fraude; todo el fraude va a clientes: 452 en CASH_OUT y 438 en TRANSFER. (b) ~440.000 cuentas destino; ~82% recibe 1 sola transacción; el top 20 son todas clientes `C` con `name_origin` = `n_received` (un remitente distinto por transacción). De ~884 cuentas con fraude, ~32% recibió 1 transacción y ~72% recibió 10 o menos → las cuentas con fraude reciben más que la típica, pero la regla de embudo (Fase 4, regla 2) tiene señal parcial y no basta sola. Salvedad: `n_received` cuenta todas las transacciones recibidas, incluida la fraudulenta (sesgo leve hacia valores altos). Gráficos 6a y 6b hechos.
-  Hallazgo 7 (regla original `isFlaggedFraud`, código terminado; conclusión: es la línea base que reglas y modelo deben superar): matriz de confusión con `matriz_fraud` (72 h): (0,0)=1.029.673 y (0,1)=890; no hay filas con `isFlaggedFraud=1` → TP=0, FP=0, FN=890. Precisión no definida (0/0, sin alertas; no reportar como 0%); recall = 0% (no atrapó ninguno de los 890 fraudes). La expectativa "precisión alta, recall casi nulo" no se puede comprobar con la muestra; repetir con el dataset completo. Precisión y recall calculados en código (`dict_fraud` → TP/FP/FN/TN con `.get(clave, 0)`, `if/else` para la división por cero).
-- **Próximo paso (2026-11-30):** el código del EDA ya está en el repo y los hallazgos 1–3 en el diccionario. Para cerrar la Fase 1: (1) Pull en el Git folder (descartando antes los cambios locales de `04_eda`); (2) *Run all* con `sample_steps = 72`; (3) anotar `total_fraud` y recall exactos de la sección 8 en el diccionario y el Hallazgo 7; (4) marcar la fase como completada y hacer el PR `dev` → `main`. Después: evaluación técnica y Fase 2.
-- **Gráficos:** hechos todos los de los Hallazgos 3 a 6 (matplotlib, sin seaborn: no está instalado en serverless). Los gráficos los escribe Claude; las consultas, Carlos.
-- **Pendiente menor:** repetir con el dataset completo más adelante las pruebas de los Hallazgos 5, 6 y 7 (matriz de `isFlaggedFraud`) y la razón de IDs distintos de la sección 8(b) (`nameOrig` ≈ 0,9998 y `nameDest` ≈ 0,4269 en la muestra de 72 h).
-- **Sección 8 (fuga), avance:** (b) IDs de cuenta cerrada: `nameOrig` y `nameDest` crudos se prohíben (casi no se repiten; el comportamiento por cuenta se construye como feature en la Fase 4). (a) `isFlaggedFraud` cerrada con el dataset completo (`df_full`): solo 16 filas marcadas, todas `TRANSFER`, montos de 353.874 a 10.000.000; las 16 son fraude real → precisión 100%, recall 0,19% (16 de ~8.200 fraudes, anotar `total_fraud` exacto). Es salida de una regla del simulador → se prohíbe como feature y se usa como línea base. El umbral de la regla no se confirmó (el mínimo marcado es 353.874, no 200.000). (c) saldos posteriores cerrada con la tabla del Hallazgo 4 (muestra 72 h): en TRANSFER `newbalanceDest == 0` es 95% en fraude vs 0,9% en normales; `error_balance_origin` es 1-4% en fraude vs 89-95% en normales → artefactos del simulador.
-  - **Columnas prohibidas:** `nameOrig`, `nameDest` (IDs, no generalizan; razón de distintos 0,9998 y 0,43); `isFlaggedFraud` (salida de regla del simulador; línea base); `newbalanceOrig`, `newbalanceDest` (saldos posteriores, artefacto); `error_balance_origin` (derivada de `newbalanceOrig`).
-  - **Columnas permitidas:** `oldbalanceOrg`, `oldbalanceDest`, `amount`, `type`, `step` (se conocen antes de la transacción). Señal de cuenta vaciada (`amount == oldbalanceOrg`) válida, con la advertencia de que en normales es 0% (rareza del simulador).
-  - **Sección 8 terminada.** Falta cerrar la Fase 1: `docs/diccionario_de_datos.md` (hallazgos + columnas prohibidas) y revisar que haya 5–8 hallazgos con gráfico.
-- **Nombres de tablas en el notebook:** `fraud_merchant` = tabla de (a) (`is_merchant` × `type`); `por_cuenta` = una fila por `nameDest` (parte b); `fraud_count` = distribución de `n_received`; `fraud_accounts` = esa distribución solo para cuentas con fraude. No reutilizar el nombre `fraud_merchant` para (b).
-- **Ojo:** no hacer Pull en el Git folder con cambios sin subir (ver bitácora de errores). Las correcciones finales de `04_eda.py` (hechas por Claude en el PC) aún no se han ejecutado en Databricks.
-- **Modo de trabajo del EDA:** Carlos escribe el código de cada sección; Claude solo da preguntas, pistas y revisa (no entregar el código resuelto).
+- **Fase en curso:** Fase 2 — Simulación de llegada + Bronze (sin empezar). Fases 0 y 1 completadas.
+- **Último paso completado:** cierre de la Fase 1 (2026-11-30). `04_eda.py` corre completo en Databricks; hallazgos, features candidatas y columnas prohibidas en `docs/diccionario_de_datos.md`. Dataset completo: 8.213 fraudes; `isFlaggedFraud` atrapa 16 (precisión 100%, recall 0,19%).
+- **Próximo paso:** (1) PR `dev` → `main` y `git pull origin main` en `dev`; (2) evaluación técnica acordada; (3) ver las secciones del curso de la Fase 2; (4) empezar `01_split_by_step.py`.
+- **Pendiente menor:** repetir con el dataset completo las pruebas de los Hallazgos 5 y 6 y la razón de IDs distintos (`nameOrig` ≈ 0,9998 y `nameDest` ≈ 0,4269 en la muestra de 72 h).
+- **Modo de trabajo:** en el EDA, Carlos escribió las consultas y Claude los gráficos y las correcciones finales.
 - **Curso:** "Data Transformation" ya vista.
 - **Última actualización:** 2026-11-30
 
@@ -41,7 +33,7 @@
 |---|---|---|
 | Introduction + Databricks Intelligence Platform (secciones 1–2) | Fase 0 | [x] |
 | Data Governance & Quality, clases de Unity Catalog (sección 7 del curso) | Fase 0 | [ ] pendiente |
-| Data Transformation | Fase 1 | [ ] |
+| Data Transformation | Fase 1 | [x] |
 | Data Ingestion and Loading | Fase 2 | [ ] |
 | Incremental Data Processing | Fase 2 | [ ] |
 | Data Governance & Quality (resto) | Fase 3 | [ ] |
@@ -64,10 +56,10 @@
 - [x] `dbt/fraud_dbt/dbt_project.yml` mínimo (sin modelos todavía)
 - **DoD:** `SELECT` sobre el CSV desde el Volume funciona; `dbt debug` pasa; caso de negocio escrito.
 
-### Fase 1 — EDA
-- [ ] `notebooks/04_eda.py`
-- [ ] Hallazgos en `docs/diccionario_de_datos.md`
-- [ ] Riesgos de fuga de información identificados
+### Fase 1 — EDA (COMPLETADA 2026-11-30)
+- [x] `notebooks/04_eda.py`
+- [x] Hallazgos en `docs/diccionario_de_datos.md`
+- [x] Riesgos de fuga de información identificados
 - **DoD:** 5–8 hallazgos con gráfico; features candidatas y columnas prohibidas.
 
 ### Fase 2 — Simulación de llegada + Bronze (Auto Loader)
@@ -147,6 +139,14 @@
 - Idempotencia con `IF NOT EXISTS`; widgets para parámetros; notebooks como `.py` (texto plano, mejor para Git).
 - Flujo de Git: escribo en el PC → commit/push a `dev` → Pull en Databricks → PR `dev` → `main` al cerrar un bloque → `git pull origin main` en `dev`.
 
+### Fase 1 (cerrada)
+- Agregaciones en Spark (`groupBy` + `agg`), percentiles aproximados, `CASE WHEN` / `when` para indicadores y joins con condiciones compuestas.
+- En montos asimétricos la mediana y los percentiles informan más que el promedio.
+- Precisión y recall desde la matriz de confusión; sin alertas la precisión no está definida.
+- Fuga de información: IDs que no se repiten, salidas de reglas existentes y saldos posteriores con artefactos del simulador.
+- `from pyspark.sql.functions import max, abs, count` pisa funciones de Python; usar `F.`.
+- Un resultado negativo también es un hallazgo: TRANSFER y CASH_OUT no se enlazan por cuenta y monto.
+
 ---
 
 ## Decisiones tomadas
@@ -157,6 +157,8 @@
 | 2026-10-31 | `PROGRESO.md` como memoria entre sesiones; `CLAUDE.md` para reglas fijas | — |
 | 2026-10-31 | Ramas `main` (estable) y `dev` (trabajo); PR de `dev` a `main` con merge normal, no squash | — |
 | 2026-10-31 | El código se escribe solo en el PC; el Git folder de Databricks solo hace Pull y ejecuta | — |
+| 2026-11-30 | Fuera del modelo: `nameOrig`, `nameDest`, `isFlaggedFraud`, `newbalanceOrig`, `newbalanceDest` y `error_balance_origin` | — |
+| 2026-11-30 | La regla 1 de la Fase 4 no puede apoyarse en enlazar TRANSFER con CASH_OUT; hay que redefinirla | — |
 
 ---
 
